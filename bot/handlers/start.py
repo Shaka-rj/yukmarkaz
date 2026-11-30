@@ -33,8 +33,13 @@ async def cmd_start(
 
     if not await require_access(message):
         await message.answer(
-            'Balansing yetarli emas. 💳 Balansni ko‘rish yoki to‘ldirish uchun «Balans» tugmasini bosing.',
+            'Raqamlarni ko‘rish uchun balansingiz yetarli emas',
             reply_markup=get_main_keyboard()
+        )
+
+        await message.answer(
+            'Foydalanishda davom etish uchun balansni to‘ldiring',
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
         )
         return
 

@@ -1,3 +1,4 @@
+
 import asyncio
 import aiosqlite
 import sys
@@ -7,7 +8,6 @@ from aiogram import Bot
 from aiogram.types import (
     ReplyKeyboardMarkup,
     KeyboardButton,
-    FSInputFile,
     InlineKeyboardMarkup,
     InlineKeyboardButton
 )
@@ -18,10 +18,6 @@ sys.path.insert(0, str(BASE_DIR))
 from config import BOT_TOKEN
 
 DB_PATH = str(BASE_DIR / "storage" / "bot_users.db")
-MP3_PATH = str(BASE_DIR / "storage" / "announcement2.mp3")
-
-# Yangi guruh havolasi
-GROUP_URL = "https://t.me/TEZKOR_YUK_MARKAZ"
 
 
 async def main():
@@ -37,53 +33,84 @@ async def main():
         resize_keyboard=True
     )
 
-    # Guruhga o'tish tugmasi
+    # Balansni to'ldirish tugmasi
     inline_keyboard = InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text="Guruhga kirish",
-                    url=GROUP_URL
+                    text="➕ Balansni to‘ldirish",
+                    callback_data="billing:topup"
                 )
             ]
         ]
     )
 
-    #voice = FSInputFile(MP3_PATH)
+    TEST_CHAT_IDS = [933737734, 8395664884]
 
-    # Foydalanuvchilarni olish
+    '''async with aiosqlite.connect(DB_PATH) as db:
+        async with db.execute("""
+            SELECT u.chat_id, b.balance
+            FROM users u
+            JOIN billing_accounts b ON b.chat_id = u.chat_id
+            WHERE b.balance < 0
+            AND u.chat_id IN (?, ?)
+        """, TEST_CHAT_IDS) as cursor:
+            users = await cursor.fetchall()'''
+
+
+    # Qarzdor foydalanuvchilarni bazadan olish
     async with aiosqlite.connect(DB_PATH) as db:
-        async with db.execute("SELECT chat_id FROM users") as cursor:
+        async with db.execute("""
+            SELECT u.chat_id, b.balance
+            FROM users u
+            JOIN billing_accounts b ON b.chat_id = u.chat_id
+            WHERE b.balance < -5000
+        """) as cursor:
             users = await cursor.fetchall()
 
     success = 0
     failed = 0
 
-    for (chat_id,) in users:
-        try:
-            # 1. Ovozli xabar
-            '''await bot.send_voice(
-                chat_id=chat_id,
-                voice=voice,
-                reply_markup=keyboard
-            )'''
+    print(f"Jami qarzdor foydalanuvchilar: {len(users)}")
 
-            # 2. Matnli xabar
+    for chat_id, balance in users:
+
+        # Manfiy balansni musbat qarzdorlikka aylantirish
+        debt = abs(balance)
+
+        # Pulni formatlash
+        debt_text = f"{debt:,.0f}".replace(",", " ")
+
+        try:
+            days = (balance + 20000) / 1000
             await bot.send_message(
                 chat_id=chat_id,
                 text=(
-                    "📢 Yangi guruh: @TEZKOR_YUK_MARKAZ\n\nYengil yuklar tushadi"
+                    "Hurmatli foydalanuvchi!\n\n"
+                    f"Sizning tizimdagi joriy qarzdorligingiz "
+                    f"<b>-{debt_text} so‘m</b>ni tashkil etmoqda.\n\n"
+                    "Amaldagi tartibga ko‘ra, qarzdorlik "
+                    "<b>-20 000 so‘m</b>ga yetganida bot xizmatidan "
+                    "foydalanish avtomatik ravishda to‘xtatiladi.\n\n"
+                    "⏳ Joriy foydalanish sur’ati bo‘yicha "
+                    f"taxminan <b>{days:g} kundan keyin</b> qarzdorlik "
+                    "limitga yetishi kutilmoqda.\n\n"
+                    "Bot xizmatidan uzluksiz foydalanishda davom "
+                    "etish uchun hisobingizni oldindan to‘ldirishingizni so‘raymiz.\n\n"
+                    "💳 To‘lovni amalga oshirib, xizmatdan foydalanishda davom eting!"
                 ),
-                reply_markup=inline_keyboard
+                reply_markup=inline_keyboard,
+                parse_mode="HTML"
             )
 
             success += 1
+            print(f"Yuborildi: {chat_id} | Qarzdorlik: {debt_text} so'm")
 
         except Exception as e:
             failed += 1
             print(f"Xatolik ({chat_id}): {e}")
 
-        await asyncio.sleep(0.02)
+        await asyncio.sleep(0.05)
 
     print("\nTarqatish yakunlandi!")
     print(f"Jami: {len(users)}")
