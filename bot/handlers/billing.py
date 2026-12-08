@@ -9,7 +9,7 @@ from aiogram.filters.command import CommandObject
 
 from bot.billing import (
     get_account, create_receipt, review_receipt, format_money,
-    DAILY_PRICE, DEBT_LIMIT
+    DAILY_PRICE
 )
 
 router = Router()
@@ -49,8 +49,7 @@ async def show_balance(message: Message):
         "💳 <b>Balansingiz</b>\n\n"
         f"Hisob raqam: <code>{message.chat.id}</code>\n"
         f"Joriy balans: <b>{format_money(balance)} so‘m</b>\n"
-        f"Kunlik tarif: {format_money(DAILY_PRICE)} so‘m\n"
-        f"Qarzdorlik limiti: {format_money(DEBT_LIMIT)} so‘m",
+        f"Kunlik foydalanish narxi: {format_money(DAILY_PRICE)} so‘m\n",
         parse_mode="HTML",
         reply_markup=balance_keyboard()
     )

@@ -11,7 +11,7 @@ DB_PATH = os.path.join(BASE_DIR, "storage", "bot_users.db")
 TZ = ZoneInfo("Asia/Tashkent")
 
 DAILY_PRICE = 1000
-DEBT_LIMIT = -20000
+DEBT_LIMIT = 0
 TEMP_ACCESS_HOURS = 24
 
 
@@ -71,7 +71,7 @@ def ensure_account(chat_id: int):
         db.execute("""
             INSERT OR IGNORE INTO billing_accounts
                 (chat_id, balance, created_at, updated_at)
-            VALUES (?, 0, ?, ?)
+            VALUES (?, 20000, ?, ?)
         """, (chat_id, stamp, stamp))
         db.commit()
 
@@ -84,8 +84,9 @@ def get_account(chat_id: int):
         ).fetchone()
 
 
+
 def charge_and_check(chat_id: int):
-    """Kuniga bir marta 1000 so'm yechadi. (allowed, balance, reason)."""
+    """Kuniga bir marta 1000 so'm yechadi. Balans 0 dan kamaymaydi."""
     ensure_account(chat_id)
     current = now()
     stamp = current.isoformat(timespec="seconds")
@@ -93,6 +94,7 @@ def charge_and_check(chat_id: int):
 
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
+
         account = db.execute(
             "SELECT * FROM billing_accounts WHERE chat_id = ?", (chat_id,)
         ).fetchone()
@@ -111,28 +113,33 @@ def charge_and_check(chat_id: int):
             db.commit()
             return False, account["balance"], "blocked"
 
+        balance = account["balance"]
+
         if account["last_charge_date"] != today:
-            new_balance = account["balance"] - DAILY_PRICE
+
+            # Balans yetarli bo'lmasa, pul yechilmaydi.
+            if balance < DAILY_PRICE:
+                db.commit()
+                return False, balance, "debt_limit"
+
+            new_balance = balance - DAILY_PRICE
+
             db.execute("""
                 UPDATE billing_accounts
                 SET balance = ?, last_charge_date = ?, updated_at = ?
                 WHERE chat_id = ?
             """, (new_balance, today, stamp, chat_id))
+
             db.execute("""
                 INSERT INTO billing_transactions
                     (chat_id, amount, type, description, created_at)
                 VALUES (?, ?, 'daily_charge', 'Kunlik foydalanish', ?)
             """, (chat_id, -DAILY_PRICE, stamp))
-            account_balance = new_balance
-        else:
-            account_balance = account["balance"]
 
-        if account_balance <= DEBT_LIMIT:
-            db.commit()
-            return False, account_balance, "debt_limit"
+            balance = new_balance
 
         db.commit()
-        return True, account_balance, "ok"
+        return True, balance, "ok"
 
 
 def create_receipt(chat_id: int, amount: int, file_id: str):
@@ -295,8 +302,8 @@ async def require_access(event):
     message = getattr(event, "message", None) or event
     if reason == "debt_limit":
         warning = (
-            "⛔ Xizmat vaqtincha to‘xtatildi. Qarzdorlik limiti "
-            f"{format_money(DEBT_LIMIT)} so‘mga yetdi. Davom etish uchun balansni to‘ldiring."
+            "⛔ Xizmat vaqtincha to‘xtatildi. Hisobingizda mablag‘ yetarli emas.\n\n"
+            f"Davom etish uchun balansni to‘ldiring."
         )
     else:
         warning = "⛔ Hisobingiz vaqtincha bloklangan. Davom etish uchun yangi chek yuboring."
@@ -304,7 +311,6 @@ async def require_access(event):
     try:
         if hasattr(event, "answer") and event.__class__.__name__ == "CallbackQuery":
             await event.answer("Balansni to‘ldirish talab qilinadi.", show_alert=True)
-        await message.answer(warning)
     except Exception:
         pass
     return False

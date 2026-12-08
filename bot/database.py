@@ -111,7 +111,6 @@ def get_load_by_id(load_id):
     return load
 
 def add_user(chat_id: int) -> bool:
-    """Yangi foydalanuvchini loyiha/storage/bot_users.db bazasiga saqlaydi."""
     try:
         with sqlite3.connect(USERS_DB_PATH) as conn:
             cursor = conn.cursor()
@@ -120,7 +119,7 @@ def add_user(chat_id: int) -> bool:
                 (chat_id,)
             )
             conn.commit()
-            return True
+            return cursor.rowcount == 1
     except Exception as e:
         print(f"⚠️ Foydalanuvchini saqlashda xatolik: {e}")
         return False

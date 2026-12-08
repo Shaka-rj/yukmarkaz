@@ -21,7 +21,13 @@ async def cmd_start(
     command: CommandObject
 ):
     await state.clear()
-    add_user(chat_id=message.chat.id)
+
+    # birinchi marta
+    if add_user(chat_id=message.chat.id):
+        await message.answer(
+            "Assalomu alaykum! 👋\n\nXurmatli foydalanuvchi botimizdan foydalanish narxi kuniga 1000 so‘m.\nBirinchi 20 kun foydalanish bepul",
+            reply_markup=get_main_keyboard()
+        )
 
     # Oddiy /start
     if not command.args:
@@ -33,12 +39,12 @@ async def cmd_start(
 
     if not await require_access(message):
         await message.answer(
-            'Raqamlarni ko‘rish uchun balansingiz yetarli emas',
+            'Raqamlarni ko‘rish uchun balansingizni yetarli mablag‘ mavjud emas',
             reply_markup=get_main_keyboard()
         )
 
         await message.answer(
-            'Foydalanishda davom etish uchun balansni to‘ldiring',
+            'Foydalanishda davom etish uchun balansingizni to‘ldiring',
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
         )
         return
