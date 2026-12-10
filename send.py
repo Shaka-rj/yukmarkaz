@@ -99,7 +99,7 @@ async def send_message(
     all_success = True
 
     payload = {
-        "chat_id": 5870493920,
+        "chat_id": "@toshkent_yuk_markaz",
         "text": remove_phone(text),
             "reply_markup": {
                 "inline_keyboard": [[
