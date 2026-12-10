@@ -38,12 +38,6 @@ async def cmd_start(
         )
         return
 
-    if not await require_access(message):
-        await message.answer(
-            'Balansingizni yetarli mablag‘ mavjud emas balansingizni to‘ldiring',
-            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
-        )
-
     args = command.args.split("_", 1)
 
     try:
@@ -54,8 +48,19 @@ async def cmd_start(
 
     ad_type = args[1] if len(args) > 1 else None
 
-    if ad_type != "free":
-        return
+    if ad_type == "free":
+        if not await require_access(message):
+            await message.answer(
+                'Balansingizni yetarli mablag‘ mavjud emas @toshkent_yuk_markaz guruhidan foydalaning yoki balansingizni to‘ldiring',
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
+            )
+    else:
+        if not await require_access(message):
+            await message.answer(
+                'Balansingizni yetarli mablag‘ mavjud emas @toshkent_yuk_markaz guruhidan foydalaning yoki balansingizni to‘ldiring',
+                reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
+            )
+            return
     
     load = get_load_by_id(load_id)
     if load:
