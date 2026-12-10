@@ -12,6 +12,24 @@ from aiogram.filters import CommandObject
 from bot.database import get_load_by_id
 from utils.filter import get_phone
 
+
+import httpx
+import os
+
+async def show_advert(user_id: int):
+    try:
+        async with httpx.AsyncClient(timeout=15) as client:
+            await client.post(
+                'https://api.gramads.net/ad/SendPost',
+                headers={
+                    'Authorization': f'Bearer {os.getenv("GRAMADS_TOKEN")}',
+                    'Content-Type': 'application/json',
+                },
+                json={'SendToChatId': user_id},
+            )
+    except Exception:
+        pass
+
 router = Router()
 
 @router.message(CommandStart())
@@ -38,16 +56,17 @@ async def cmd_start(
         return
 
     if not await require_access(message):
-        await message.answer(
+        await show_advert(message.from_user.id)
+
+        '''await message.answer(
             'Raqamlarni ko‘rish uchun balansingizni yetarli mablag‘ mavjud emas',
             reply_markup=get_main_keyboard()
-        )
+        )'''
 
         await message.answer(
-            'Foydalanishda davom etish uchun balansingizni to‘ldiring',
+            'Balansingizni yetarli mablag‘ mavjud emas balansingizni to‘ldiring',
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
         )
-        return
 
 
     if command.args:
