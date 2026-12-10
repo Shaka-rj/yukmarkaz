@@ -105,7 +105,7 @@ async def send_message(
                 "inline_keyboard": [[
                     {
                         "text": "📞 Nomer ko'rish 📞",
-                        "url": f"https://t.me/Operator_yuk_markazi_bot?start={load_id}"
+                        "url": f"https://t.me/Operator_yuk_markazi_bot?start={load_id}_free"
                     }
                 ]]
             }

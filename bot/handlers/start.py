@@ -12,24 +12,6 @@ from aiogram.filters import CommandObject
 from bot.database import get_load_by_id
 from utils.filter import get_phone
 
-
-import httpx
-import os
-
-async def show_advert(user_id: int):
-    try:
-        async with httpx.AsyncClient(timeout=15) as client:
-            await client.post(
-                'https://api.gramads.net/ad/SendPost',
-                headers={
-                    'Authorization': f'Bearer {os.getenv("GRAMADS_TOKEN")}',
-                    'Content-Type': 'application/json',
-                },
-                json={'SendToChatId': user_id},
-            )
-    except Exception:
-        pass
-
 router = Router()
 
 @router.message(CommandStart())
@@ -48,6 +30,7 @@ async def cmd_start(
         )
 
     # Oddiy /start
+
     if not command.args:
         await message.answer(
             "Assalomu alaykum! 👋\nBotimizga xush kelibsiz.",
@@ -56,19 +39,62 @@ async def cmd_start(
         return
 
     if not await require_access(message):
-        await show_advert(message.chat.id)
-
-        '''await message.answer(
-            'Raqamlarni ko‘rish uchun balansingizni yetarli mablag‘ mavjud emas',
-            reply_markup=get_main_keyboard()
-        )'''
-
         await message.answer(
             'Balansingizni yetarli mablag‘ mavjud emas balansingizni to‘ldiring',
             reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="➕ Balansni to‘ldirish", callback_data="billing:topup")]])
         )
+        return
 
+    args = command.args.split("_", 1)
 
+    try:
+        load_id = int(args[0])
+    except ValueError:
+        await message.answer("❌ E'lon ID noto‘g‘ri.")
+        return
+
+    ad_type = args[1] if len(args) > 1 else None
+
+    if ad_type != "free":
+        if not await require_access(message):
+            await message.answer(
+                'Balansingizda mablag‘ yetarli emas. Balansingizni to‘ldiring.',
+                reply_markup=InlineKeyboardMarkup(
+                    inline_keyboard=[[
+                        InlineKeyboardButton(
+                            text="➕ Balansni to‘ldirish",
+                            callback_data="billing:topup"
+                        )
+                    ]]
+                )
+            )
+    
+    load = get_load_by_id(load_id)
+    if load:
+        username_text = (
+            f"👤 E'lon beruvchi: @{load['from']}\n\n"
+            if load['from'] else ""
+        )
+
+        await message.answer(
+            f"{username_text}{load['message']}",
+            reply_markup=InlineKeyboardMarkup(inline_keyboard=[[
+                InlineKeyboardButton(
+                    text="📞 Qo'ng'iroq 📞",
+                    url=f"https://2l.uz/yuk_markaz.html?phone={get_phone(load['message'])}",
+                    style="success"
+                )
+            ]]),
+        )
+    else:
+        await message.answer(
+            "❌ Ushbu e'lon topilmadi.",
+            reply_markup=get_main_keyboard()
+        )
+
+    return
+
+    '''
     if command.args:
         try:
             load_id = int(command.args)
@@ -100,6 +126,7 @@ async def cmd_start(
             await message.answer("❌ E'lon ID noto‘g‘ri.")
 
         return
+    '''
 
 @router.message(F.text == "📦 E'lonlarni ko'rish")
 async def show_regions(message: Message, state: FSMContext):
