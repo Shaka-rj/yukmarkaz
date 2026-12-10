@@ -98,6 +98,22 @@ async def send_message(
 
     all_success = True
 
+    payload = {
+        "chat_id": 5870493920,
+        "text": remove_phone(text),
+            "reply_markup": {
+                "inline_keyboard": [[
+                    {
+                        "text": "📞 Nomer ko'rish 📞",
+                        "url": f"https://t.me/Operator_yuk_markazi_bot?start={load_id}"
+                    }
+                ]]
+            }
+        }
+
+    await send_to_telegram(payload)
+
+
     # 1. Asosiy guruhga yuborish
     message_thread_ids = gettopic(text, 1)
 
