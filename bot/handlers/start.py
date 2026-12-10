@@ -56,7 +56,7 @@ async def cmd_start(
         return
 
     if not await require_access(message):
-        await show_advert(message.from_user.id)
+        await show_advert(message.chat.id)
 
         '''await message.answer(
             'Raqamlarni ko‘rish uchun balansingizni yetarli mablag‘ mavjud emas',
