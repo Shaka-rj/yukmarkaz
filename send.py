@@ -247,7 +247,7 @@ async def send_message2(text: str, chat_id: int) -> bool:
         "text": text,
     }
 
-    return = await send_to_telegram(payload)
+    return await send_to_telegram(payload)
 
 async def close_send_client():
     await _client.aclose()
