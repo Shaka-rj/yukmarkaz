@@ -1,6 +1,5 @@
 
 import asyncio
-import logging
 import subprocess
 from io import BytesIO
 
@@ -9,8 +8,6 @@ import edge_tts
 from openai import AsyncOpenAI
 
 from config import BOT_TOKEN, AI_API_KEY
-
-logger = logging.getLogger(__name__)
 
 _client = httpx.AsyncClient(timeout=60)
 
@@ -49,7 +46,6 @@ Muhim:
         return response.output_text.strip() or text
 
     except Exception:
-        logger.exception("ChatGPT TTS tayyorlash xatosi")
         return text
 
 
@@ -132,22 +128,14 @@ async def send_voice(
 
                 result = response.json()
 
-                if not result.get("ok"):
-                    logger.error("Telegram voice xatosi: %s", result)
-
             except Exception:
-                logger.exception(
-                    "Voice yuborilmadi: topic=%s",
-                    topic
-                )
+                pass
 
     except asyncio.CancelledError:
         raise
 
     except Exception:
-        logger.exception(
-            "Voice yaratishda umumiy xatolik"
-        )
+        pass
 
 
 async def close_voice_client():

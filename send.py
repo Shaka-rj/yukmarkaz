@@ -241,50 +241,13 @@ async def send_message3(
 
     return all_success
 
-async def send_message2(text: str, chat_id: int | str = MAIN_GROUP_ID) -> bool:
-    message_thread_ids = gettopic(text, 1)
+async def send_message2(text: str, chat_id: int) -> bool:
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+    }
 
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-
-    all_success = True
-
-    if chat_id != MAIN_GROUP_ID:
-        message_thread_ids = [1]
-
-    for message_thread_id in message_thread_ids:
-        payload = {
-            "chat_id": chat_id,
-            "text": text,
-            "message_thread_id": message_thread_id
-        }
-
-        if message_thread_id == 1:
-            payload = {
-                "chat_id": chat_id,
-                "text": text
-            }    
-
-        try:
-            response = await _client.post(url, data=payload)
-            response.raise_for_status()
-
-        except httpx.HTTPStatusError as e:
-            print(
-                f"❌ Telegram API xatoligi "
-                f"(topic={message_thread_id}, "
-                f"{e.response.status_code}): "
-                f"{e.response.text}"
-            )
-            all_success = False
-
-        except Exception as e:
-            print(
-                f"❌ Xabar yuborishda xatolik "
-                f"(topic={message_thread_id}): {e}"
-            )
-            all_success = False
-
-    return all_success
+    return = await send_to_telegram(payload)
 
 async def close_send_client():
     await _client.aclose()
